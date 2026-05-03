@@ -1,6 +1,6 @@
 # My Public Keys
 
-I sign files and git commits using an ed25519-sk key stored on a FIDO2 security key, so the private key never leaves the key.
+I sign files and git commits using an ed25519-sk key stored on an FIDO2 security key, so the private key never leaves the key.
 
 ## Keys
 
@@ -12,29 +12,66 @@ I sign files and git commits using an ed25519-sk key stored on a FIDO2 security 
 
 ## Verifying a signed file
 
-_Instructions for UNIX based systems. Commands should be relatively the same on MacOS and Windows but **may differ slightly**, especially on Windows._
+### Linux / macOS: Single Command
 
-#### The first two commands download my public key from this repo using curl and create temporary "allowed_signers". Or you can copy my key from [this file](https://github.com/JackMechem/public-keys/main/sign/yk-5c-nfc.pub) which is stored on this repo in the directory `sign/yk-5c-nfc.pub` and paste the key into a file yourself.
+Replace `document.pdf` with the file you want to verify. The signature file defaults to `<file>.sig`.
 
 ```
-curl -sO https://raw.githubusercontent.com/JackMechem/public-keys/main/sign/yk-5c-nfc.pub
+curl -fsSL https://raw.githubusercontent.com/JackMechem/public-keys/main/verify.sh | bash -s -- document.pdf
+```
+
+### Linux / macOS: Manual
+
+```
+curl -fsSL https://raw.githubusercontent.com/JackMechem/public-keys/main/sign/yk-5c-nfc.pub -o yk-5c-nfc.pub
 echo "mechemjack@gmail.com $(cat yk-5c-nfc.pub)" > allowed_signers
 ssh-keygen -Y verify -f allowed_signers -I mechemjack@gmail.com -n file -s document.pdf.sig < document.pdf
 ```
 
-Successful verification:
+### Windows: Single Command
+
+#### :warning: Run in **cmd.exe, not PowerShell**.
+
+Requires Windows 10 or 11 (OpenSSH and curl built in). 
+
+Replace `document.pdf` with the file you want to verify. The signature file defaults to `<file>.sig`.
+
+```
+curl -fsSL https://raw.githubusercontent.com/JackMechem/public-keys/main/verify.bat -o "%TEMP%\verify.bat" && cmd /c "%TEMP%\verify.bat" document.pdf
+```
+
+### Windows: Manual *(cmd.exe)*
+
+```
+curl -fsSL https://raw.githubusercontent.com/JackMechem/public-keys/main/sign/yk-5c-nfc.pub -o yk-5c-nfc.pub
+for /f "delims=" %i in (yk-5c-nfc.pub) do echo mechemjack@gmail.com %i > allowed_signers
+ssh-keygen -Y verify -f allowed_signers -I mechemjack@gmail.com -n file -s document.pdf.sig < document.pdf
+```
+
+### Successful verification output
 
 ```
 Good "file" signature for mechemjack@gmail.com with ED25519-SK key SHA256:...
 ```
 
-ED25519-SK confirms the signature was made with a hardware security key.
+`ED25519-SK` confirms the signature was made with a hardware security key.
 
 ## Verifying a git commit
 
+### Linux / macOS
+
 ```
-curl -s https://raw.githubusercontent.com/JackMechem/public-keys/main/sign/yk-5c-nfc.pub | \
+curl -fsSL https://raw.githubusercontent.com/JackMechem/public-keys/main/sign/yk-5c-nfc.pub | \
   awk '{print "mechemjack@gmail.com " $0}' > /tmp/allowed_signers
 git config gpg.ssh.allowedSignersFile /tmp/allowed_signers
+git log --show-signature
+```
+
+### Windows (cmd.exe)
+
+```
+curl -fsSL https://raw.githubusercontent.com/JackMechem/public-keys/main/sign/yk-5c-nfc.pub -o yk-5c-nfc.pub
+for /f "delims=" %i in (yk-5c-nfc.pub) do echo mechemjack@gmail.com %i > allowed_signers
+git config gpg.ssh.allowedSignersFile allowed_signers
 git log --show-signature
 ```
